@@ -146,13 +146,14 @@ function archiveHealth(raw=readHealth()){
 }
 function readHealth(){try{return JSON.parse(localStorage.getItem(manualKey)||'{}')||{}}catch{return {}}}
 function restoreHealth(data){localStorage.setItem(manualKey,JSON.stringify({...archiveHealth(),...archiveHealth(data)}))}
+function healthDuration(h){const m=Math.round(h*60);return Math.floor(m/60)+' ч '+m%60+' мин'}
 const healthForm=$('healthManual');
 function refreshHealth(){
  const day=get(localKey()), imports=sync.metrics?.[localKey()]||{},manual=readHealth()[localKey()]||{};
  const cells=[
- ['☾','Сон',Number.isFinite(imports.sleepHours)?imports.sleepHours+' ч':day.values.sleep!=null?day.values.sleep+' ч':'—'],
+ ['☾','Сон',Number.isFinite(imports.sleepHours)?healthDuration(imports.sleepHours):day.values.sleep!=null?healthDuration(Number(day.values.sleep)):'—'],
  ['↗','Шаги',Number.isFinite(imports.steps)?imports.steps.toLocaleString('ru-RU'):day.values.steps!=null?Number(day.values.steps).toLocaleString('ru-RU'):'—'],
- ['♡','Пульс',manual.pulse!=null?manual.pulse+' уд/мин':Number.isFinite(imports.restingHr)?imports.restingHr+' уд/мин':'—'],
+ ['♡','Пульс',manual.pulse!=null?manual.pulse+' уд/мин':Number.isFinite(imports.restingHr)?imports.restingHr+' уд/мин':Number.isFinite(imports.avgHr)?imports.avgHr+' уд/мин (средний)':'—'],
  ['◌','Вес',manual.weight!=null?manual.weight+' кг':'—']
  ];
  $('healthSummary').replaceChildren(...cells.map(([symbol,label,value])=>{let b=make('div','metric');b.append(make('i','',symbol),make('strong','',value),make('small','',label));return b}));

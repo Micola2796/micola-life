@@ -1,4 +1,4 @@
-const CACHE='micola-life-pwa-v6-structured-2';
+const CACHE='micola-life-pwa-v6-health-1';
 const ASSETS=['./','./index.html','./cloud.js','./timeline.js','./timeline.css','./manifest.webmanifest','./icons/micola.svg','./icons/icon-180.png','./icons/icon-192.png','./icons/icon-512.png'];
 const exact=new Set(ASSETS.map(a=>new URL(a,self.registration.scope).href));
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(async cache=>{
