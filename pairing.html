@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'"><title>Подключение MICOLA LIFE</title>
+<style>body{font:17px system-ui;margin:0;background:#f0f8f6;color:#102b25}main{max-width:38rem;margin:auto;padding:1.5rem}textarea,input{box-sizing:border-box;width:100%;margin:.5rem 0;padding:.6rem;font:16px monospace;border:1px solid #477268;border-radius:.5rem}button{font:inherit;border:0;border-radius:.6rem;padding:.7rem 1rem;margin:.25rem 0;background:#056b61;color:white}button:disabled{opacity:.5}section{margin:1rem 0;padding:1rem;border-radius:.8rem;background:white}output{display:block;min-height:1.5em}h1{font-size:1.7rem}</style>
+<main><h1>Подключение MICOLA LIFE</h1><p>Ключ откроется только в этой вкладке. Не закрывай её, пока не закончишь. Страница ничего не отправляет в интернет.</p>
+<section><label for="pair">1. Нажми «Создать код» и пришли открытый код в свой чат с dot.</label><textarea id="pair" readonly rows="3" spellcheck="false"></textarea><button id="generate">Создать код</button> <button id="copyPair" disabled>Скопировать код</button></section>
+<section><label for="packet">2. Вставь сюда зашифрованный ответ из чата.</label><textarea id="packet" rows="3" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea><button id="unlock" disabled>Открыть ключ</button></section>
+<section id="result" hidden><label for="key">3. Скопируй ключ чтения в поле MICOLA LIFE. Не присылай ключ в чат.</label><input id="key" type="password" readonly autocomplete="off"><button id="copyKey">Скопировать ключ</button> <button id="finish">Очистить после подключения</button></section><output id="status" role="status"></output></main>
+<script>
+'use strict';
+const q=id=>document.getElementById(id);
+const e=new TextEncoder(), d=new TextDecoder(), s=crypto.subtle;
+const params={name:'ECDH',namedCurve:'P-256'};
+let priv=null, deadline=0, timer;
+function b64(a){return btoa(String.fromCharCode(...new Uint8Array(a))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
+function decode(a,length){if(!/^[A-Za-z0-9_-]+$/.test(a))throw Error();const v=Uint8Array.from(atob(a.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));if(length&&v.length!==length)throw Error();return v;}
+function status(t){q('status').textContent=t;}
+function clear(){priv=null;deadline=0;clearTimeout(timer);for(const id of ['pair','packet','key'])q(id).value='';q('result').hidden=true;q('copyPair').disabled=q('unlock').disabled=true;}
+async function copy(id){try{await navigator.clipboard.writeText(q(id).value);status('Скопировано.');}catch{q(id).focus();q(id).select();status('Нажми и удерживай поле, затем выбери «Скопировать».');}}
+q('generate').onclick=async()=>{clear();q('generate').disabled=true;try{const key=await s.generateKey(params,false,['deriveBits']);priv=key.privateKey;q('pair').value='MLP1.'+b64(await s.exportKey('raw',key.publicKey));deadline=Date.now()+30*60*1000;timer=setTimeout(()=>{clear();status('Срок кода истёк. Создай его заново.');},30*60*1000);q('copyPair').disabled=q('unlock').disabled=false;status('Код действует 30 минут.');}catch{clear();status('Не получилось создать код. Открой страницу в Safari.');}finally{q('generate').disabled=false;}};
+q('copyPair').onclick=()=>copy('pair');q('copyKey').onclick=()=>copy('key');
+q('finish').onclick=()=>{clear();status('Данные удалены из этой вкладки.');};
+q('unlock').onclick=async()=>{if(!priv||Date.now()>deadline){clear();status('Создай новый код.');return;}const session=priv;try{const a=q('packet').value.trim().split('.');if(a[0]!=='MLE1'||a.length!==4||a[3].length>800)throw Error();const other=await s.importKey('raw',decode(a[1],65),params,false,[]);const shared=await s.deriveBits({name:'ECDH',public:other},session,256);const material=await s.importKey('raw',shared,'HKDF',false,['deriveKey']);const aes=await s.deriveKey({name:'HKDF',hash:'SHA-256',salt:decode(a[2],12),info:e.encode('MICOLA LIFE pairing v1')},material,{name:'AES-GCM',length:256},false,['decrypt']);const key=d.decode(await s.decrypt({name:'AES-GCM',iv:decode(a[2],12),additionalData:e.encode(q('pair').value)},aes,decode(a[3])));if(!/^[a-f0-9]{64}$/.test(key)||Date.now()>deadline||priv!==session)throw Error();q('key').value=key;q('packet').value='';q('result').hidden=false;priv=null;q('unlock').disabled=true;status('Ключ готов к копированию.');}catch{status('Не удалось открыть ключ. Проверь, что ответ скопирован полностью и код не менялся.');}};
+addEventListener('pagehide',clear);
+</script></html>
